@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ZiPPOS — Pixel Ledger OS</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0b1e'/%3E%3Ctext x='4' y='24' font-family='monospace' font-size='20' font-weight='bold' fill='%2300f2ff'%3EZ%3C/text%3E%3Ctext x='16' y='24' font-family='monospace' font-size='20' font-weight='bold' fill='%23ff00ff'%3EP%3C/text%3E%3C/svg%3E"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
+<style type="text/tailwindcss">
+        :root {
+            --deep-indigo: #0a0b1e;
+            --deep-violet: #0d0e2b;
+            --teal-accent: #00f2ff;
+            --teal-dim: #00a8b3;
+            --magenta-accent: #ff00ff;
+            --magenta-dim: #cc00cc;
+            --window-bg: #121431;
+            --border-pixel: 4px;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            background-color: var(--deep-indigo);
+            color: var(--teal-accent);
+            font-family: 'Space Mono', monospace;
+            overflow-x: hidden;
+        }
+        /* Animated grid background */
+        .grid-bg {
+            background-image:
+                linear-gradient(rgba(0, 242, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 255, 0.03) 1px, transparent 1px);
+            background-size: 32px 32px;
+            animation: gridPulse 4s ease-in-out infinite;
+        }
+        @keyframes gridPulse {
+            0%, 100% { background-position: 0 0; }
+            50% { background-position: 16px 16px; }
+        }
+        /* CRT screen effect */
+        .crt-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1000;
+            background:
+                radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.2) 90%),
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 242, 255, 0.03) 2px,
+                    rgba(0, 242, 255, 0.03) 4px
+                );
+        }
+        .pixel-border {
+            border: var(--border-pixel) solid var(--teal-accent);
+            box-shadow:
+                8px 8px 0px 0px rgba(0, 0, 0, 0.8),
+                inset -4px -4px 0px 0px rgba(0, 242, 255, 0.2);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .pixel-border:hover {
+            box-shadow:
+                12px 12px 0px 0px rgba(0, 0, 0, 0.8),
+                inset -4px -4px 0px 0px rgba(0, 242, 255, 0.4);
+            transform: translate(-2px, -2px);
+        }
+        .pixel-button {
+            background: var(--magenta-accent);
+            color: white;
+            padding: 16px 32px;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            box-shadow:
+                6px 6px 0px 0px var(--magenta-dim),
+                inset -3px -3px 0px 0px rgba(255, 255, 255, 0.3);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: all 0.15s ease;
+        }
+        .pixel-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s ease;
+        }
+        .pixel-button:hover::before {
+            left: 100%;
+        }
+        .pixel-button:hover {
+            transform: translate(-2px, -2px);
+            box-shadow:
+                8px 8px 0px 0px var(--magenta-dim),
+                inset -3px -3px 0px 0px rgba(255, 255, 255, 0.3);
+        }
+        .pixel-button:active {
+            transform: translate(4px, 4px);
+            box-shadow:
+                2px 2px 0px 0px var(--magenta-dim);
+        }
+        .window-header {
+            background: var(--teal-accent);
+            color: var(--deep-indigo);
+            padding: 12px 16px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 10px;
+            letter-spacing: 2px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-transform: uppercase;
+        }
+        .pixel-headline {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            line-height: 1.3;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+        /* Glitch effect */
+        .glitch {
+            position: relative;
+            animation: glitchSkew 3s infinite linear alternate-reverse;
+        }
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 var(--magenta-accent);
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitchAnimate 5s infinite linear alternate-reverse;
+        }
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 var(--teal-accent);
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitchAnimate2 5s infinite linear alternate-reverse;
+        }
+        @keyframes glitchAnimate {
+            0% { clip: rect(32px, 9999px, 88px, 0); }
+            5% { clip: rect(65px, 9999px, 94px, 0); }
+            10% { clip: rect(52px, 9999px, 24px, 0); }
+            15% { clip: rect(79px, 9999px, 48px, 0); }
+            20% { clip: rect(75px, 9999px, 85px, 0); }
+            100% { clip: rect(64px, 9999px, 82px, 0); }
+        }
+        @keyframes glitchAnimate2 {
+            0% { clip: rect(42px, 9999px, 98px, 0); }
+            5% { clip: rect(15px, 9999px, 54px, 0); }
+            10% { clip: rect(82px, 9999px, 14px, 0); }
+            15% { clip: rect(29px, 9999px, 78px, 0); }
+            20% { clip: rect(55px, 9999px, 95px, 0); }
+            100% { clip: rect(84px, 9999px, 62px, 0); }
+        }
+        @keyframes glitchSkew {
+            0% { transform: skew(0deg); }
+            20% { transform: skew(0deg); }
+            21% { transform: skew(1deg); }
+            22% { transform: skew(-1deg); }
+            23% { transform: skew(0deg); }
+            100% { transform: skew(0deg); }
+        }
+        /* Scanline */
+        .scanline {
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(180deg, rgba(0, 242, 255, 0.15), transparent);
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 999;
+            pointer-events: none;
+            animation: moveScanline 6s linear infinite;
+        }
+        @keyframes moveScanline {
+            0% { top: -4px; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        /* Reveal animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(60px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .reveal-delay-1 { transition-delay: 0.1s; }
+        .reveal-delay-2 { transition-delay: 0.2s; }
+        .reveal-delay-3 { transition-delay: 0.3s; }
+        .reveal-delay-4 { transition-delay: 0.4s; }
+        .reveal-delay-5 { transition-delay: 0.5s; }
+        /* Floating animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        .float {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(2deg); }
+        }
+        .float-slow {
+            animation: floatSlow 8s ease-in-out infinite;
+        }
+        /* Pulse glow */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 242, 255, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(0, 242, 255, 0.6); }
+        }
+        .pulse-glow {
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+        /* Typing effect */
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        @keyframes blink {
+            50% { border-color: transparent; }
+        }
+        .typing-cursor {
+            border-right: 3px solid var(--teal-accent);
+            animation: blink 0.75s step-end infinite;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        /* Hover glow effects */
+        .hover-glow {
+            transition: all 0.3s ease;
+        }
+        .hover-glow:hover {
+            box-shadow:
+                0 0 30px rgba(0, 242, 255, 0.4),
+                inset 0 0 20px rgba(0, 242, 255, 0.1);
+        }
+        .hover-glow-magenta:hover {
+            box-shadow:
+                0 0 30px rgba(255, 0, 255, 0.4),
+                inset 0 0 20px rgba(255, 0, 255, 0.1);
+        }
+        /* Noise texture overlay */
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 998;
+            opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+        }
+        /* Card hover lift */
+        .card-lift {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card-lift:hover {
+            transform: translateY(-10px) scale(1.02);
+        }
+        /* Marquee animation */
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .marquee-container {
+            overflow: hidden;
+        }
+        .marquee-content {
+            display: flex;
+            animation: marquee 20s linear infinite;
+        }
+        /* Progress bar animation */
+        .progress-fill {
+            position: relative;
+            overflow: hidden;
+        }
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: progressShine 2s ease-in-out infinite;
+        }
+        @keyframes progressShine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        /* Staggered dot animation */
+        @keyframes dotPulse {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            background: var(--teal-accent);
+        }
+        .dot:nth-child(1) { animation: dotPulse 1.4s ease-in-out infinite; }
+        .dot:nth-child(2) { animation: dotPulse 1.4s ease-in-out 0.2s infinite; }
+        .dot:nth-child(3) { animation: dotPulse 1.4s ease-in-out 0.4s infinite; }
+        /* Link hover effect */
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--magenta-accent);
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        /* Image reveal */
+        .img-reveal {
+            clip-path: inset(0 100% 0 0);
+            transition: clip-path 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .img-reveal.revealed {
+            clip-path: inset(0 0 0 0);
+        }
+        /* Terminal typing */
+        .terminal-line {
+            overflow: hidden;
+            white-space: nowrap;
+            animation: typeLine 2s steps(40) forwards;
+        }
+        @keyframes typeLine {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        /* Magnetic button effect */
+        .magnetic {
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        /* Anchor link offset for fixed header */
+        :target {
+            scroll-margin-top: 120px;
+        }
+        #hero, #market, #vault, #terminal {
+            scroll-margin-top: 120px;
+        }
+        /* Mobile Navigation */
+        .mobile-nav-link {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            border: 2px solid transparent;
+            background: rgba(0, 242, 255, 0.03);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .mobile-nav-link::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--teal-accent);
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+        .mobile-nav-link:hover {
+            border-color: var(--magenta-accent);
+            color: var(--magenta-accent);
+            background: rgba(255, 0, 255, 0.1);
+            transform: translateX(8px);
+        }
+        .mobile-nav-link:hover::before {
+            transform: scaleY(1);
+        }
+    </style>
+</head>
+<body class="selection:bg-[var(--magenta-accent)] selection:text-white">
+    <div class="crt-overlay"></div>
+    <div class="noise-overlay"></div>
+    <div class="scanline"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 p-4">
+        <div class="max-w-7xl mx-auto flex justify-between items-center bg-[var(--window-bg)] pixel-border px-6 py-4 reveal">
+            <div class="pixel-headline text-xl glitch" data-text="ZiPPOS.SYS">ZiPPOS.SYS</div>
+            <!-- Desktop Menu -->
+            <div class="hidden md:flex gap-10 text-sm font-['Orbitron'] font-semibold tracking-wider">
+                <a class="nav-link hover:text-[var(--magenta-accent)] transition-colors" href="#hero">/ASSETS</a>
+                <a class="nav-link hover:text-[var(--magenta-accent)] transition-colors" href="#market">/MARKETS</a>
+                <a class="nav-link hover:text-[var(--magenta-accent)] transition-colors" href="#vault">/VAULT</a>
+                <a class="nav-link hover:text-[var(--magenta-accent)] transition-colors" href="#terminal">/TERMINAL</a>
+            </div>
+            <div class="flex items-center gap-4">
+                <!-- Mobile Menu Button -->
+                <button id="mobile-menu-btn" class="md:hidden w-12 h-12 flex items-center justify-center border-2 border-[var(--teal-accent)] bg-[var(--window-bg)] hover:bg-[var(--teal-accent)] hover:text-[var(--deep-indigo)] transition-all">
+                    <span class="material-symbols-outlined text-2xl">menu</span>
+                </button>
+                <button class="pixel-button magnetic hidden md:block">LOGIN.EXE</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-menu" class="fixed inset-0 z-50 hidden">
+        <!-- Animated background overlay -->
+        <div class="absolute inset-0 bg-[var(--deep-indigo)]/95 backdrop-blur-md" id="mobile-overlay"></div>
+        <!-- Decorative elements -->
+        <div class="absolute top-20 left-10 w-32 h-32 border border-[var(--teal-accent)]/20 rotate-45 animate-pulse"></div>
+        <div class="absolute bottom-40 right-10 w-24 h-24 border border-[var(--magenta-accent)]/20 -rotate-12"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 border border-[var(--teal-accent)]/5 rounded-full"></div>
+        <!-- Menu drawer -->
+        <div class="absolute right-0 top-0 h-full w-full sm:w-80 bg-[var(--window-bg)] border-l-4 border-[var(--teal-accent)] transform translate-x-full transition-transform duration-300 ease-out shadow-[20px_0_60px_rgba(0,242,255,0.2)]" id="mobile-drawer">
+            <div class="p-6 pt-20">
+                <!-- Brand in menu -->
+                <div class="mb-10 text-center">
+                    <div class="pixel-headline text-2xl glitch text-[var(--teal-accent)]" data-text="ZiPPOS">ZiPPOS</div>
+                    <p class="font-['Orbitron'] text-[10px] tracking-widest opacity-50 mt-2">NAVIGATION_MENU</p>
+                </div>
+                <!-- Navigation links -->
+                <nav class="space-y-3">
+                    <a href="#hero" class="mobile-nav-link group">
+                        <span class="flex items-center gap-4">
+                            <span class="material-symbols-outlined text-[var(--teal-accent)] group-hover:text-[var(--magenta-accent)] transition-colors">dashboard</span>
+                            <span>/ASSETS</span>
+                        </span>
+                    </a>
+                    <a href="#market" class="mobile-nav-link group">
+                        <span class="flex items-center gap-4">
+                            <span class="material-symbols-outlined text-[var(--teal-accent)] group-hover:text-[var(--magenta-accent)] transition-colors">trending_up</span>
+                            <span>/MARKETS</span>
+                        </span>
+                    </a>
+                    <a href="#vault" class="mobile-nav-link group">
+                        <span class="flex items-center gap-4">
+                            <span class="material-symbols-outlined text-[var(--teal-accent)] group-hover:text-[var(--magenta-accent)] transition-colors">lock</span>
+                            <span>/VAULT</span>
+                        </span>
+                    </a>
+                    <a href="#terminal" class="mobile-nav-link group">
+                        <span class="flex items-center gap-4">
+                            <span class="material-symbols-outlined text-[var(--teal-accent)] group-hover:text-[var(--magenta-accent)] transition-colors">terminal</span>
+                            <span>/TERMINAL</span>
+                        </span>
+                    </a>
+                </nav>
+                <!-- Login button -->
+                <button class="pixel-button w-full mt-10">LOGIN.EXE</button>
+                <!-- Decorative line -->
+                <div class="mt-10 pt-6 border-t border-[var(--teal-accent)]/20">
+                    <div class="flex justify-center gap-4">
+                        <div class="w-2 h-2 bg-[var(--teal-accent)] animate-pulse"></div>
+                        <div class="w-2 h-2 bg-[var(--magenta-accent)] animate-pulse" style="animation-delay: 0.3s;"></div>
+                        <div class="w-2 h-2 bg-[var(--teal-accent)] animate-pulse" style="animation-delay: 0.6s;"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Close button -->
+            <button id="mobile-close-btn" class="absolute top-6 right-6 w-10 h-10 flex items-center justify-center border border-[var(--teal-accent)] hover:bg-[var(--teal-accent)] hover:text-[var(--deep-indigo)] transition-all">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+    </div>
+
+    <main class="pt-32 pb-20 space-y-32 grid-bg">
+        <!-- Hero Section -->
+        <section id="hero" class="max-w-7xl mx-auto px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                <div class="lg:col-span-7 bg-[var(--window-bg)] pixel-border overflow-hidden reveal">
+                    <div class="window-header">
+                        <span>SYSTEM_INIT.BAT</span>
+                        <div class="flex gap-2">
+                            <div class="w-3 h-3 bg-[var(--deep-indigo)] border border-white"></div>
+                            <div class="w-3 h-3 bg-[var(--deep-indigo)] border border-white"></div>
+                        </div>
+                    </div>
+                    <div class="p-10 space-y-8">
+                        <h1 class="pixel-headline text-4xl md:text-6xl leading-tight">
+                            LEVEL UP YOUR <span class="text-[var(--magenta-accent)] glitch" data-text="FINANCE">FINANCE</span>
+                        </h1>
+                        <div class="text-lg opacity-80 leading-relaxed border-l-4 border-[var(--magenta-accent)] pl-6 space-y-2">
+                            <p class="terminal-line">&gt; BOOTING FINANCIAL CORE...</p>
+                            <p class="terminal-line" style="animation-delay: 0.3s;">&gt; OPTIMIZING SPEND PROTOCOLS...</p>
+                            <p class="terminal-line" style="animation-delay: 0.6s;">&gt; EFFICIENCY AT 99.8%.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-6 pt-4">
+                            <button class="pixel-button hover-glow-magenta">START_SESSION</button>
+                            <button class="border-2 border-[var(--teal-accent)] px-8 py-4 font-['Orbitron'] font-bold text-xs tracking-widest hover:bg-[var(--teal-accent)] hover:text-[var(--deep-indigo)] transition-all hover-glow">
+                                VIEW_SOURCE
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="lg:col-span-5 reveal reveal-delay-2">
+                    <div class="bg-[var(--window-bg)] pixel-border p-2 relative overflow-hidden group">
+                        <div class="absolute inset-0 bg-gradient-to-br from-[var(--magenta-accent)]/10 to-[var(--teal-accent)]/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                        <img alt="User Avatar" class="w-full grayscale brightness-50 contrast-150 saturate-0 mix-blend-screen img-reveal group-hover:scale-105 transition-transform duration-700" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAj-Uf-PmRn2BruWZnLGvfLOdq7u1IqWCuE3KqAqdudhxTBYKG0uo0RqNolaY7Bk--pTAp5GXhytKSwkfVIijNrCdLVsw3deL4cvvYwrdgl8y5ppi6SbtpiX73fC_q7yQYrH2_llXoIrGJyUgG923D_AbnIoeQQ4DTxpfgdSEfVVcbtGXVURoz_a0_2ndQ4G0-ftqiJ3ip_3v2HqhU1YjEgYnFhqy-y2j57g1ep1QdGoVbhNNDdzN1M3HeXpUziv0ubNwWJRpTx3Fc"/>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="bg-[var(--deep-indigo)]/90 p-6 border-2 border-[var(--magenta-accent)] font-['Orbitron'] text-[10px] tracking-widest animate-pulse">
+                                [ USER_DETECTED ]
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trusted By Section -->
+        <section class="max-w-7xl mx-auto px-8 reveal">
+            <div class="bg-[var(--window-bg)] pixel-border p-8 text-center space-y-8 overflow-hidden">
+                <p class="font-['Orbitron'] text-xs tracking-[0.3em] opacity-60">TRUSTED_NODES:</p>
+                <div class="marquee-container">
+                    <div class="marquee-content">
+                        <span class="text-2xl font-bold tracking-widest mx-16 opacity-70 grayscale contrast-150">NOTION_OS</span>
+                        <span class="text-2xl italic font-bold mx-16 opacity-70 grayscale contrast-150">MAILCHIMP.SYS</span>
+                        <span class="text-2xl font-bold mx-16 opacity-70 grayscale contrast-150">AIRTABLE_DB</span>
+                        <span class="text-2xl font-bold mx-16 opacity-70 grayscale contrast-150">SQUARE_PAY</span>
+                        <span class="text-2xl font-bold tracking-widest mx-16 opacity-70 grayscale contrast-150">NOTION_OS</span>
+                        <span class="text-2xl italic font-bold mx-16 opacity-70 grayscale contrast-150">MAILCHIMP.SYS</span>
+                        <span class="text-2xl font-bold mx-16 opacity-70 grayscale contrast-150">AIRTABLE_DB</span>
+                        <span class="text-2xl font-bold mx-16 opacity-70 grayscale contrast-150">SQUARE_PAY</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="max-w-7xl mx-auto px-8">
+            <div class="mb-16 reveal">
+                <h2 class="pixel-headline text-4xl mb-6">ACTIVATE SPEND PROTOCOLS</h2>
+                <div class="h-1 w-40 bg-[var(--magenta-accent)]"></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                <div class="lg:col-span-6 space-y-8">
+                    <div class="bg-[var(--window-bg)] pixel-border reveal reveal-delay-1 card-lift hover-glow">
+                        <div class="window-header bg-[var(--magenta-accent)] text-white">
+                            <span>EXPENSE_MANAGER.EXE</span>
+                            <span class="material-symbols-outlined text-sm">close</span>
+                        </div>
+                        <div class="p-8">
+                            <h3 class="pixel-headline text-xl mb-4">AUTO-CATEGORIZATION</h3>
+                            <p class="text-sm mb-6 opacity-70 italic">Eliminate friction with real-time data ingestion.</p>
+                            <div class="bg-[var(--deep-indigo)] border border-[var(--teal-accent)] p-5 space-y-4">
+                                <div class="flex justify-between items-center text-xs">
+                                    <span class="text-[var(--magenta-accent)] flex items-center gap-2">
+                                        <span class="dot"></span>
+                                        <span class="dot"></span>
+                                        <span class="dot"></span>
+                                        [ PROCESSING ]
+                                    </span>
+                                    <span class="opacity-50">ID: 8841-A</span>
+                                </div>
+                                <div class="flex items-center gap-4 border-t border-[var(--teal-accent)]/30 pt-4">
+                                    <div class="w-12 h-12 border-2 border-[var(--teal-accent)] flex items-center justify-center hover:bg-[var(--teal-accent)] hover:text-[var(--deep-indigo)] transition-colors">
+                                        <span class="material-symbols-outlined">shopping_cart</span>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="font-bold">CYBER_DYNE SYSTEMS</p>
+                                        <p class="text-xs opacity-50">STREET_LEVEL_3</p>
+                                    </div>
+                                    <span class="font-bold text-xl text-[var(--magenta-accent)]">-$512.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-[var(--window-bg)] pixel-border reveal reveal-delay-2 card-lift hover-glow">
+                        <div class="window-header">
+                            <span>GLOBAL_CARD_NODE.SYS</span>
+                            <span class="material-symbols-outlined text-sm">minimize</span>
+                        </div>
+                        <div class="p-8">
+                            <h3 class="pixel-headline text-xl mb-6">GLOBAL COMPLIANCE</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-5 border border-[var(--teal-accent)]/30 bg-black/30 hover:border-[var(--teal-accent)] transition-colors">
+                                    <p class="font-['Orbitron'] text-[8px] tracking-widest opacity-50 mb-3">NEO_TOKYO</p>
+                                    <p class="text-3xl font-bold">¥4.2M</p>
+                                </div>
+                                <div class="p-5 border border-[var(--teal-accent)]/30 bg-black/30 hover:border-[var(--teal-accent)] transition-colors">
+                                    <p class="font-['Orbitron'] text-[8px] tracking-widest opacity-50 mb-3">NEW_BERLIN</p>
+                                    <p class="text-3xl font-bold">€11.8K</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-6 reveal reveal-delay-3">
+                    <div class="bg-[var(--window-bg)] pixel-border h-full min-h-[500px] relative overflow-hidden group">
+                        <div class="absolute inset-0 bg-gradient-to-t from-[var(--deep-indigo)] via-transparent to-[var(--magenta-accent)]/5 z-10"></div>
+                        <img alt="Abstract wireframe" class="w-full h-full object-cover mix-blend-multiply opacity-50 grayscale contrast-200 group-hover:scale-110 transition-transform duration-1000" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCd6XEqK1ghC8A4mgn-sFy5hG4NTm-C9PitSHFr0skBNvsAC7N-tP71xfEvKJTlbMheV0UPn_6cEd-QHPk7qWkY4dutNiTWdzwCZsG7UK4O-Fc8Zf90Xr_jILV2e-ZkIn-QcD75ZceHCJW57wVdsmyLqEkwKlyHHwMkeAxeCk3cuQN6qD8LBhaZNi97BpxcWmNZZnnszM2pdxgNQLVCfzpMjiaf8mZV_XguqE6P6dqdI7eM38R2LJKjmZI42X_MKyGrMby9P5NqeTg"/>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center p-12 z-20">
+                            <div class="p-6 border-2 border-[var(--magenta-accent)] pulse-glow mb-6">
+                                <span class="material-symbols-outlined text-7xl text-[var(--magenta-accent)]">security</span>
+                            </div>
+                            <h4 class="pixel-headline text-2xl mb-4">ENCRYPTION_MAX</h4>
+                            <p class="text-sm opacity-70 leading-relaxed font-bold max-w-xs">
+                                DECENTRALIZED APPROVAL HIERARCHY ACTIVE. DATA SECURED BY QUANTUM_ZIP PROTOCOL.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Limit Setter Section -->
+        <section class="bg-black py-24 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-20">
+                <div class="absolute inset-0" style="background: radial-gradient(circle at 30% 50%, var(--teal-accent) 0%, transparent 50%), radial-gradient(circle at 70% 50%, var(--magenta-accent) 0%, transparent 50%);"></div>
+            </div>
+            <div class="max-w-7xl mx-auto px-8 relative z-10">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+                    <div class="space-y-8">
+                        <span class="font-['Orbitron'] text-xs tracking-[0.3em] text-[var(--magenta-accent)] reveal">[ LIMIT_SETTER_v2.0 ]</span>
+                        <h2 class="pixel-headline text-5xl leading-tight text-white reveal reveal-delay-1">SET LIMITS TO PREVENT OVERFLOW.</h2>
+                        <ul class="space-y-6 reveal reveal-delay-2">
+                            <li class="flex items-center gap-4 group">
+                                <div class="w-8 h-8 border-2 border-[var(--teal-accent)] bg-[var(--teal-accent)]/20 flex items-center justify-center group-hover:bg-[var(--teal-accent)] group-hover:text-[var(--deep-indigo)] transition-all">
+                                    <span class="material-symbols-outlined">check</span>
+                                </div>
+                                <span class="text-sm font-bold">REAL-TIME_ALERTS_ENABLED</span>
+                            </li>
+                            <li class="flex items-center gap-4 group">
+                                <div class="w-8 h-8 border-2 border-[var(--teal-accent)] bg-[var(--teal-accent)]/20 flex items-center justify-center group-hover:bg-[var(--teal-accent)] group-hover:text-[var(--deep-indigo)] transition-all">
+                                    <span class="material-symbols-outlined">check</span>
+                                </div>
+                                <span class="text-sm font-bold">AUTO_FREEZE_PROTOCOL_ACTIVE</span>
+                            </li>
+                            <li class="flex items-center gap-4 group">
+                                <div class="w-8 h-8 border-2 border-[var(--teal-accent)] bg-[var(--teal-accent)]/20 flex items-center justify-center group-hover:bg-[var(--teal-accent)] group-hover:text-[var(--deep-indigo)] transition-all">
+                                    <span class="material-symbols-outlined">check</span>
+                                </div>
+                                <span class="text-sm font-bold">GRANULAR_CATEGORY_LOCKS</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="reveal reveal-delay-3">
+                        <div class="bg-[var(--window-bg)] pixel-border p-8 space-y-8 hover-glow float-slow">
+                            <div class="window-header bg-[var(--teal-accent)] text-[var(--deep-indigo)] mb-2">
+                                <span>RESOURCE_ALLOCATION</span>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between font-['Orbitron'] text-xs tracking-wider">
+                                    <span>CPU_MARKETING</span>
+                                    <span>80% USED</span>
+                                </div>
+                                <div class="h-8 border-2 border-[var(--teal-accent)] p-1">
+                                    <div class="h-full bg-[var(--magenta-accent)] w-4/5 progress-fill"></div>
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between font-['Orbitron'] text-xs tracking-wider">
+                                    <span>OPERATIONAL_CACHE</span>
+                                    <span>248 NODES</span>
+                                </div>
+                                <div class="flex gap-2">
+                                    <div class="w-6 h-6 bg-[var(--teal-accent)] animate-pulse"></div>
+                                    <div class="w-6 h-6 bg-[var(--teal-accent)] animate-pulse" style="animation-delay: 0.2s;"></div>
+                                    <div class="w-6 h-6 bg-[var(--magenta-accent)] animate-pulse" style="animation-delay: 0.4s;"></div>
+                                    <div class="w-6 h-6 border-2 border-[var(--teal-accent)]"></div>
+                                    <div class="w-6 h-6 border-2 border-[var(--teal-accent)]"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-[var(--magenta-accent)] p-6 text-white text-xs font-['Orbitron'] leading-relaxed mt-6 reveal reveal-delay-4">
+                            "SYSTEM STABILITY INCREASED BY 200% SINCE ZiPPOS.SYS INTEGRATION."
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Mobile App Section -->
+        <section class="max-w-7xl mx-auto px-8 py-20">
+            <div class="bg-[var(--window-bg)] pixel-border p-12 lg:p-24 relative overflow-hidden reveal">
+                <div class="absolute inset-0 opacity-5">
+                    <div class="absolute inset-0" style="background: repeating-linear-gradient(45deg, var(--teal-accent) 0, var(--teal-accent) 1px, transparent 1px, transparent 10px);"></div>
+                </div>
+                <div class="text-center mb-20 relative z-10">
+                    <h2 class="pixel-headline text-5xl md:text-7xl mb-6 glitch" data-text="TERMINAL_HANDHELD">TERMINAL_HANDHELD</h2>
+                    <p class="font-bold opacity-60 text-lg">POCKET-SIZED LEDGER ACCESS. ANYTIME. ANYWHERE.</p>
+                </div>
+                <div class="flex justify-center">
+                    <div class="w-80 h-[600px] bg-black border-[8px] border-[var(--teal-accent)] rounded-[50px] p-5 shadow-[0_0_60px_rgba(0,242,255,0.4)] relative overflow-hidden float hover:shadow-[0_0_80px_rgba(0,242,255,0.6)] transition-shadow duration-500">
+                        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,242,255,0.15),transparent)] pointer-events-none"></div>
+                        <div class="bg-[#1a1b2e] h-full rounded-[38px] p-6 flex flex-col overflow-hidden border border-[var(--teal-accent)]/20">
+                            <div class="flex justify-between items-center mb-8">
+                                <span class="material-symbols-outlined text-[var(--teal-accent)] cursor-pointer hover:scale-110 transition-transform">menu</span>
+                                <div class="w-10 h-10 rounded-full border-2 border-[var(--teal-accent)] overflow-hidden">
+                                    <img class="grayscale contrast-150 scale-150" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDkulDookCY-hV9lrmjYotDmIKYNiD_j7Q6aWui189giFynyR6hsWR-1QFc3MdeWT64_FaUYB61YkvAYs4NxWsDxLMMhYOX_NvlFnqB-g8IH0HY4qo6D5loyBE-ZNNaIvQsqQxOvWj3hVwbnoTWdVMc2pUsQOruxgQfSilkGW5KxoUPyRJHa5ktFyGGGOOu9K60yNOrWCIqrKjkaIh9uy5C6po9l_l5CeH9rftmcHNcluV-mEMUYSQJuY48gplE51IYR87ehNSGvx8"/>
+                                </div>
+                            </div>
+                            <p class="font-['Orbitron'] text-[6px] tracking-widest opacity-60 mb-2">CREDITS_REMAINING</p>
+                            <p class="text-3xl font-bold text-[var(--teal-accent)] mb-8">$84,240.00</p>
+                            <div class="bg-[var(--magenta-accent)] p-5 rounded-2xl mb-6 space-y-4 shadow-[4px_4px_0_rgba(0,0,0,0.3)]">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-['Orbitron'] text-[8px] text-white">ZiPPOS_ID</span>
+                                    <span class="material-symbols-outlined text-white text-sm">wifi_tethering</span>
+                                </div>
+                                <div class="font-['Orbitron'] text-[6px] tracking-widest text-white">A. TAYLOR</div>
+                            </div>
+                            <div class="flex-1 space-y-4">
+                                <p class="font-['Orbitron'] text-[6px] tracking-widest opacity-60">RECENT_OPS</p>
+                                <div class="space-y-3">
+                                    <div class="flex justify-between items-center bg-black/50 p-3 border border-[var(--teal-accent)]/20 hover:border-[var(--teal-accent)] transition-colors cursor-pointer">
+                                        <span class="text-xs font-bold">DATA_STORE_7</span>
+                                        <span class="text-xs text-[var(--magenta-accent)]">-$1,299</span>
+                                    </div>
+                                    <div class="flex justify-between items-center bg-black/50 p-3 border border-[var(--teal-accent)]/20 hover:border-[var(--teal-accent)] transition-colors cursor-pointer">
+                                        <span class="text-xs font-bold">TRANSIT_HUB_B</span>
+                                        <span class="text-xs text-[var(--magenta-accent)]">-$450</span>
+                                    </div>
+                                    <div class="flex justify-between items-center bg-black/50 p-3 border border-[var(--teal-accent)]/20 hover:border-[var(--teal-accent)] transition-colors cursor-pointer">
+                                        <span class="text-xs font-bold">NEURAL_NET_C</span>
+                                        <span class="text-xs text-[var(--magenta-accent)]">-$89</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="hidden xl:block absolute left-20 top-1/3 bg-[var(--window-bg)] pixel-border p-6 max-w-xs animate-bounce hover-glow cursor-pointer">
+                    <span class="material-symbols-outlined text-3xl text-[var(--magenta-accent)] mb-3">bolt</span>
+                    <p class="font-['Orbitron'] text-[8px] tracking-widest mb-2">INSTANT_ISSUANCE</p>
+                    <p class="text-xs opacity-70">Virtual nodes generated in &lt; 30s.</p>
+                </div>
+                <div class="hidden xl:block absolute right-20 bottom-1/4 bg-[var(--window-bg)] pixel-border p-6 max-w-xs hover-glow cursor-pointer">
+                    <span class="material-symbols-outlined text-3xl text-[var(--teal-accent)] mb-3">analytics</span>
+                    <p class="font-['Orbitron'] text-[8px] tracking-widest mb-2">PREDICTIVE_DATA</p>
+                    <p class="text-xs opacity-70">Optimize burn rates with AI logic.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Market Section -->
+        <section id="market" class="max-w-7xl mx-auto px-8 py-20">
+            <div class="mb-16 reveal">
+                <span class="font-['Orbitron'] text-xs tracking-[0.3em] text-[var(--magenta-accent)]">[ MARKET_DATA_STREAM ]</span>
+                <h2 class="pixel-headline text-4xl mt-4 mb-6">GLOBAL_MARKET_NODES</h2>
+                <div class="h-1 w-40 bg-[var(--magenta-accent)]"></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                <div class="bg-[var(--window-bg)] pixel-border p-6 reveal reveal-delay-1 card-lift hover-glow">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="font-['Orbitron'] text-[8px] tracking-widest opacity-50">BTC/USD</p>
+                            <p class="text-2xl font-bold">$47,892</p>
+                        </div>
+                        <span class="material-symbols-outlined text-[var(--teal-accent)]">currency_bitcoin</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[var(--teal-accent)] text-sm font-bold">+2.4%</span>
+                        <div class="flex gap-1">
+                            <div class="w-2 h-8 bg-[var(--teal-accent)]/30"></div>
+                            <div class="w-2 h-12 bg-[var(--teal-accent)]/50"></div>
+                            <div class="w-2 h-6 bg-[var(--teal-accent)]/40"></div>
+                            <div class="w-2 h-16 bg-[var(--teal-accent)]/70"></div>
+                            <div class="w-2 h-10 bg-[var(--teal-accent)]/60"></div>
+                            <div class="w-2 h-20 bg-[var(--teal-accent)]"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-[var(--window-bg)] pixel-border p-6 reveal reveal-delay-2 card-lift hover-glow">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="font-['Orbitron'] text-[8px] tracking-widest opacity-50">ETH/USD</p>
+                            <p class="text-2xl font-bold">$3,241</p>
+                        </div>
+                        <span class="material-symbols-outlined text-[var(--magenta-accent)]">diamond</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[var(--teal-accent)] text-sm font-bold">+1.8%</span>
+                        <div class="flex gap-1">
+                            <div class="w-2 h-6 bg-[var(--magenta-accent)]/30"></div>
+                            <div class="w-2 h-10 bg-[var(--magenta-accent)]/50"></div>
+                            <div class="w-2 h-8 bg-[var(--magenta-accent)]/40"></div>
+                            <div class="w-2 h-14 bg-[var(--magenta-accent)]/70"></div>
+                            <div class="w-2 h-12 bg-[var(--magenta-accent)]/60"></div>
+                            <div class="w-2 h-18 bg-[var(--magenta-accent)]"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-[var(--window-bg)] pixel-border p-6 reveal reveal-delay-3 card-lift hover-glow">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="font-['Orbitron'] text-[8px] tracking-widest opacity-50">SOL/USD</p>
+                            <p class="text-2xl font-bold">$98.42</p>
+                        </div>
+                        <span class="material-symbols-outlined text-[var(--teal-accent)]">star</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[var(--magenta-accent)] text-sm font-bold">-0.6%</span>
+                        <div class="flex gap-1">
+                            <div class="w-2 h-14 bg-[var(--teal-accent)]/60"></div>
+                            <div class="w-2 h-12 bg-[var(--teal-accent)]/50"></div>
+                            <div class="w-2 h-16 bg-[var(--teal-accent)]/70"></div>
+                            <div class="w-2 h-10 bg-[var(--teal-accent)]/40"></div>
+                            <div class="w-2 h-8 bg-[var(--teal-accent)]/50"></div>
+                            <div class="w-2 h-6 bg-[var(--teal-accent)]/30"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-[var(--window-bg)] pixel-border p-6 reveal reveal-delay-4 card-lift hover-glow">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="font-['Orbitron'] text-[8px] tracking-widest opacity-50">ZIP/USD</p>
+                            <p class="text-2xl font-bold">$12.84</p>
+                        </div>
+                        <span class="material-symbols-outlined text-[var(--magenta-accent)]">token</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[var(--teal-accent)] text-sm font-bold">+12.4%</span>
+                        <div class="flex gap-1">
+                            <div class="w-2 h-4 bg-[var(--magenta-accent)]/30"></div>
+                            <div class="w-2 h-8 bg-[var(--magenta-accent)]/40"></div>
+                            <div class="w-2 h-12 bg-[var(--magenta-accent)]/60"></div>
+                            <div class="w-2 h-16 bg-[var(--magenta-accent)]/80"></div>
+                            <div class="w-2 h-20 bg-[var(--magenta-accent)]"></div>
+                            <div class="w-2 h-24 bg-[var(--magenta-accent)]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-12 bg-[var(--window-bg)] pixel-border reveal">
+                <div class="window-header">
+                    <span>LIVE_MARKET_TICKER</span>
+                    <div class="flex gap-2">
+                        <div class="w-2 h-2 bg-[var(--teal-accent)] animate-pulse"></div>
+                        <span class="text-xs">LIVE</span>
+                    </div>
+                </div>
+                <div class="p-6 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    <div class="text-center p-4 border border-[var(--teal-accent)]/20">
+                        <p class="font-['Orbitron'] text-[6px] tracking-widest opacity-50">AAPL</p>
+                        <p class="font-bold">$189.42</p>
+                        <p class="text-[var(--teal-accent)] text-xs">+1.2%</p>
+                    </div>
+                    <div class="text-center p-4 border border-[var(--teal-accent)]/20">
+                        <p class="font-['Orbitron'] text-[6px] tracking-widest opacity-50">GOOGL</p>
+                        <p class="font-bold">$142.18</p>
+                        <p class="text-[var(--teal-accent)] text-xs">+0.8%</p>
+                    </div>
+                    <div class="text-center p-4 border border-[var(--teal-accent)]/20">
+                        <p class="font-['Orbitron'] text-[6px] tracking-widest opacity-50">MSFT</p>
+                        <p class="font-bold">$378.91</p>
+                        <p class="text-[var(--teal-accent)] text-xs">+2.1%</p>
+                    </div>
+                    <div class="text-center p-4 border border-[var(--teal-accent)]/20">
+                        <p class="font-['Orbitron'] text-[6px] tracking-widest opacity-50">NVDA</p>
+                        <p class="font-bold">$495.22</p>
+                        <p class="text-[var(--magenta-accent)] text-xs">-0.4%</p>
+                    </div>
+                    <div class="text-center p-4 border border-[var(--teal-accent)]/20">
+                        <p class="font-['Orbitron'] text-[6px] tracking-widest opacity-50">TSLA</p>
+                        <p class="font-bold">$248.76</p>
+                        <p class="text-[var(--magenta-accent)] text-xs">-1.8%</p>
+                    </div>
+                    <div class="text-center p-4 border border-[var(--teal-accent)]/20">
+                        <p class="font-['Orbitron'] text-[6px] tracking-widest opacity-50">AMZN</p>
+                        <p class="font-bold">$154.32</p>
+                        <p class="text-[var(--teal-accent)] text-xs">+0.9%</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vault Section -->
+        <section id="vault" class="py-20 relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-b from-[var(--deep-indigo)] via-[var(--window-bg)] to-[var(--deep-indigo)]"></div>
+            <div class="max-w-7xl mx-auto px-8 relative z-10">
+                <div class="mb-16 reveal">
+                    <span class="font-['Orbitron'] text-xs tracking-[0.3em] text-[var(--teal-accent)]">[ SECURE_VAULT_SYSTEM ]</span>
+                    <h2 class="pixel-headline text-4xl mt-4 mb-6 text-white">DIGITAL_VAULT</h2>
+                    <div class="h-1 w-40 bg-[var(--teal-accent)]"></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    <div class="lg:col-span-7 space-y-8">
+                        <div class="bg-[var(--window-bg)] pixel-border p-8 reveal reveal-delay-1 hover-glow">
+                            <div class="flex items-center gap-4 mb-6">
+                                <div class="w-16 h-16 border-2 border-[var(--teal-accent)] flex items-center justify-center">
+                                    <span class="material-symbols-outlined text-4xl text-[var(--teal-accent)]">shield</span>
+                                </div>
+                                <div>
+                                    <h3 class="pixel-headline text-xl">ENCRYPTED_STORAGE</h3>
+                                    <p class="text-sm opacity-60">MILITARY-GRADE AES-256 PROTECTION</p>
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">TOTAL_VAULT_VALUE</span>
+                                    <span class="text-xl font-bold text-[var(--teal-accent)]">$2,847,392</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">ASSETS_PROTECTED</span>
+                                    <span class="text-xl font-bold">1,247 NODES</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">ENCRYPTION_KEYS</span>
+                                    <span class="text-xl font-bold text-[var(--magenta-accent)]">256-BIT</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-6">
+                            <div class="bg-[var(--window-bg)] pixel-border p-6 reveal reveal-delay-2 hover-glow">
+                                <span class="material-symbols-outlined text-3xl text-[var(--magenta-accent)] mb-4">lock</span>
+                                <h4 class="font-bold mb-2">COLD_STORAGE</h4>
+                                <p class="text-xs opacity-60">Offline wallets with multi-sig security protocols.</p>
+                            </div>
+                            <div class="bg-[var(--window-bg)] pixel-border p-6 reveal reveal-delay-3 hover-glow">
+                                <span class="material-symbols-outlined text-3xl text-[var(--teal-accent)] mb-4">key</span>
+                                <h4 class="font-bold mb-2">MULTI_SIG</h4>
+                                <p class="text-xs opacity-60">Require multiple keys for transaction approval.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-5 reveal reveal-delay-4">
+                        <div class="bg-[var(--window-bg)] pixel-border p-6 relative overflow-hidden">
+                            <div class="absolute top-0 right-0 w-32 h-32 bg-[var(--magenta-accent)]/10 rounded-full blur-3xl"></div>
+                            <div class="relative z-10">
+                                <h4 class="font-['Orbitron'] text-xs tracking-widest mb-6 text-[var(--magenta-accent)]">VAULT_ACTIVITY_LOG</h4>
+                                <div class="space-y-4">
+                                    <div class="flex items-center gap-4 p-3 border border-[var(--teal-accent)]/20">
+                                        <span class="material-symbols-outlined text-[var(--teal-accent)] text-sm">add_circle</span>
+                                        <div class="flex-1">
+                                            <p class="text-xs font-bold">DEPOSIT_CONFIRMED</p>
+                                            <p class="text-[8px] opacity-50">2 mins ago</p>
+                                        </div>
+                                        <span class="text-[var(--teal-accent)] text-sm">+$50,000</span>
+                                    </div>
+                                    <div class="flex items-center gap-4 p-3 border border-[var(--teal-accent)]/20">
+                                        <span class="material-symbols-outlined text-[var(--magenta-accent)] text-sm">swap_horiz</span>
+                                        <div class="flex-1">
+                                            <p class="text-xs font-bold">ASSET_SWAP</p>
+                                            <p class="text-[8px] opacity-50">15 mins ago</p>
+                                        </div>
+                                        <span class="text-xs">BTC → ETH</span>
+                                    </div>
+                                    <div class="flex items-center gap-4 p-3 border border-[var(--teal-accent)]/20">
+                                        <span class="material-symbols-outlined text-[var(--teal-accent)] text-sm">verified_user</span>
+                                        <div class="flex-1">
+                                            <p class="text-xs font-bold">BACKUP_CREATED</p>
+                                            <p class="text-[8px] opacity-50">1 hour ago</p>
+                                        </div>
+                                        <span class="text-xs text-[var(--teal-accent)]">ENCRYPTED</span>
+                                    </div>
+                                    <div class="flex items-center gap-4 p-3 border border-[var(--teal-accent)]/20">
+                                        <span class="material-symbols-outlined text-[var(--magenta-accent)] text-sm">remove_circle</span>
+                                        <div class="flex-1">
+                                            <p class="text-xs font-bold">WITHDRAWAL</p>
+                                            <p class="text-[8px] opacity-50">3 hours ago</p>
+                                        </div>
+                                        <span class="text-[var(--magenta-accent)] text-sm">-$12,500</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Terminal Section -->
+        <section id="terminal" class="max-w-7xl mx-auto px-8 py-20">
+            <div class="mb-16 reveal">
+                <span class="font-['Orbitron'] text-xs tracking-[0.3em] text-[var(--magenta-accent)]">[ COMMAND_INTERFACE ]</span>
+                <h2 class="pixel-headline text-4xl mt-4 mb-6">SYSTEM_TERMINAL</h2>
+                <div class="h-1 w-40 bg-[var(--magenta-accent)]"></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <div class="reveal reveal-delay-1">
+                    <div class="bg-black border-2 border-[var(--teal-accent)]">
+                        <div class="bg-[var(--teal-accent)] text-[var(--deep-indigo)] px-4 py-2 font-['Orbitron'] text-xs flex justify-between items-center">
+                            <span>ZiPPOS_TERMINAL_v2.4.1</span>
+                            <span class="text-[8px]">root@zippay:~</span>
+                        </div>
+                        <div class="p-6 font-mono text-sm space-y-2 h-[400px] overflow-hidden">
+                            <p class="text-[var(--teal-accent)]"><span class="text-[var(--magenta-accent)]">root@zippay</span>:<span class="text-[var(--teal-accent)]">~</span>$ ./init_system.sh</p>
+                            <p class="text-[var(--teal-accent)] opacity-70">[+] Loading kernel modules... OK</p>
+                            <p class="text-[var(--teal-accent)] opacity-70">[+] Initializing encryption layer... OK</p>
+                            <p class="text-[var(--teal-accent)] opacity-70">[+] Connecting to nodes... 1,247 ACTIVE</p>
+                            <p class="text-[var(--teal-accent)] opacity-70">[+] Checking vault integrity... SECURE</p>
+                            <p class="text-[var(--magenta-accent)]">[*] System ready. Enter command:</p>
+                            <p class="text-white"><span class="text-[var(--magenta-accent)]">></span> status --full</p>
+                            <p class="text-[var(--teal-accent)] opacity-80">┌─────────────────────────────────────┐</p>
+                            <p class="text-[var(--teal-accent)] opacity-80">│  NODE STATUS: ONLINE                │</p>
+                            <p class="text-[var(--teal-accent)] opacity-80">│  UPTIME: 99.98%                     │</p>
+                            <p class="text-[var(--teal-accent)] opacity-80">│  LATENCY: 12ms                      │</p>
+                            <p class="text-[var(--teal-accent)] opacity-80">│  THROUGHPUT: 84,291 tx/s            │</p>
+                            <p class="text-[var(--teal-accent)] opacity-80">│  MEMORY: 2.4TB / 4TB                │</p>
+                            <p class="text-[var(--teal-accent)] opacity-80">└─────────────────────────────────────┘</p>
+                            <p class="text-white"><span class="text-[var(--magenta-accent)]">></span> _</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="bg-[var(--window-bg)] pixel-border p-6 reveal reveal-delay-2 hover-glow">
+                        <h4 class="pixel-headline text-lg mb-4">QUICK_COMMANDS</h4>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button class="text-left p-4 border border-[var(--teal-accent)]/30 hover:border-[var(--teal-accent)] hover:bg-[var(--teal-accent)]/10 transition-all">
+                                <span class="font-['Orbitron'] text-[8px] tracking-widest">> balance</span>
+                                <p class="text-xs opacity-60 mt-1">Check total assets</p>
+                            </button>
+                            <button class="text-left p-4 border border-[var(--teal-accent)]/30 hover:border-[var(--teal-accent)] hover:bg-[var(--teal-accent)]/10 transition-all">
+                                <span class="font-['Orbitron'] text-[8px] tracking-widest">> send</span>
+                                <p class="text-xs opacity-60 mt-1">Transfer funds</p>
+                            </button>
+                            <button class="text-left p-4 border border-[var(--teal-accent)]/30 hover:border-[var(--teal-accent)] hover:bg-[var(--teal-accent)]/10 transition-all">
+                                <span class="font-['Orbitron'] text-[8px] tracking-widest">> vault</span>
+                                <p class="text-xs opacity-60 mt-1">Access vault</p>
+                            </button>
+                            <button class="text-left p-4 border border-[var(--teal-accent)]/30 hover:border-[var(--teal-accent)] hover:bg-[var(--teal-accent)]/10 transition-all">
+                                <span class="font-['Orbitron'] text-[8px] tracking-widest">> market</span>
+                                <p class="text-xs opacity-60 mt-1">Live rates</p>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-[var(--window-bg)] pixel-border p-6 reveal reveal-delay-3">
+                        <h4 class="pixel-headline text-lg mb-4">SYSTEM_METRICS</h4>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-xs mb-2">
+                                    <span>CPU_LOAD</span>
+                                    <span>42%</span>
+                                </div>
+                                <div class="h-4 border border-[var(--teal-accent)]">
+                                    <div class="h-full bg-[var(--teal-accent)] w-[42%] progress-fill"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-2">
+                                    <span>MEMORY</span>
+                                    <span>67%</span>
+                                </div>
+                                <div class="h-4 border border-[var(--teal-accent)]">
+                                    <div class="h-full bg-[var(--magenta-accent)] w-[67%] progress-fill"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-2">
+                                    <span>NETWORK_IO</span>
+                                    <span>89%</span>
+                                </div>
+                                <div class="h-4 border border-[var(--teal-accent)]">
+                                    <div class="h-full bg-[var(--teal-accent)] w-[89%] progress-fill"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs mb-2">
+                                    <span>STORAGE</span>
+                                    <span>31%</span>
+                                </div>
+                                <div class="h-4 border border-[var(--teal-accent)]">
+                                    <div class="h-full bg-[var(--magenta-accent)] w-[31%] progress-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-[var(--magenta-accent)] pixel-border p-6 reveal reveal-delay-4">
+                        <div class="flex items-center gap-4">
+                            <span class="material-symbols-outlined text-4xl text-white">terminal</span>
+                            <div>
+                                <h4 class="font-['Orbitron'] text-sm font-bold text-white">API_ACCESS</h4>
+                                <p class="text-xs text-white/70">Integrate with your own systems</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 bg-black/30 p-3">
+                            <code class="text-xs text-white/80">curl -X POST https://api.zippay.io/v2/execute</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="max-w-7xl mx-auto px-8 mb-20">
+            <div class="bg-[var(--window-bg)] pixel-border overflow-hidden relative group reveal">
+                <div class="absolute inset-0 bg-gradient-to-br from-[var(--magenta-accent)]/10 via-transparent to-[var(--teal-accent)]/10 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+                <div class="window-header bg-[var(--magenta-accent)]">
+                    <span>END_TRANSACTION.LOG</span>
+                </div>
+                <div class="p-20 text-center relative z-10 space-y-12">
+                    <h2 class="pixel-headline text-6xl md:text-8xl glitch" data-text="READY TO SYNC?">READY TO SYNC?</h2>
+                    <div class="flex flex-col md:flex-row justify-center gap-8">
+                        <button class="pixel-button scale-110 hover-glow-magenta">INITIALIZE_ACCOUNT</button>
+                        <button class="border-4 border-[var(--teal-accent)] px-12 py-5 font-['Orbitron'] font-bold text-sm tracking-widest hover:bg-[var(--teal-accent)] hover:text-[var(--deep-indigo)] transition-all hover-glow">
+                            SYSTEM_WHY.DOC
+                        </button>
+                    </div>
+                </div>
+                <div class="absolute inset-0 opacity-10 pointer-events-none grayscale contrast-200 saturate-0">
+                    <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAlNPdiHgI4x8Wm1gAKDJaX_JnN3FLh_-rlSt_OastPfICKVRipEv0ghbPOdZukdMqJ00Q1yt_3etjAX0Y6u2dCNFnclfjMPra1L7SAQ92ABIi2mqWTQt4M0VaSgC4FyZKPaa-RH8-4AWYspm-SUtknlrB3ndtQlyKufOR-IEjg78-Np0-UBD3Q-_fzJmjyevKf0oUKap9_sIPNmT9dnYhObss7g_iavtfGi_zBtsLGk5YqyaXDzQ7C8xs3ngQSKezhbdr9l_ipFvo"/>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-black border-t-4 border-[var(--teal-accent)] p-12 relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10">
+            <div class="absolute inset-0" style="background: repeating-linear-gradient(-45deg, var(--teal-accent) 0, var(--teal-accent) 1px, transparent 1px, transparent 20px);"></div>
+        </div>
+        <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-12 text-sm relative z-10">
+            <div class="col-span-2">
+                <div class="pixel-headline text-2xl mb-6 text-[var(--teal-accent)]">ZiPPOS.SYS</div>
+                <p class="opacity-60 max-w-sm leading-relaxed">
+                    REDEFINING THE FINANCIAL STACK THROUGH PIXEL-PERFECT LEDGER TECHNOLOGY AND QUANTUM-GRADE PROTOCOLS.
+                </p>
+            </div>
+            <div>
+                <p class="font-['Orbitron'] text-xs tracking-[0.2em] mb-6 text-[var(--magenta-accent)]">ROOT_LINKS</p>
+                <ul class="space-y-4 opacity-70">
+                    <li><a class="hover:text-[var(--teal-accent)] transition-colors inline-block" href="#vault">/VAULTS</a></li>
+                    <li><a class="hover:text-[var(--teal-accent)] transition-colors inline-block" href="#">/NODES</a></li>
+                    <li><a class="hover:text-[var(--teal-accent)] transition-colors inline-block" href="#">/ADVISORY</a></li>
+                </ul>
+            </div>
+            <div>
+                <p class="font-['Orbitron'] text-xs tracking-[0.2em] mb-6 text-[var(--magenta-accent)]">LEGAL.BIN</p>
+                <ul class="space-y-4 opacity-70">
+                    <li><a class="hover:text-[var(--teal-accent)] transition-colors inline-block" href="#">PRIVACY_POLICY</a></li>
+                    <li><a class="hover:text-[var(--teal-accent)] transition-colors inline-block" href="#">TERMS_OF_SERVICE</a></li>
+                    <li><a class="hover:text-[var(--teal-accent)] transition-colors inline-block" href="#">COOKIE_JAR</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto mt-20 pt-8 border-t border-[var(--teal-accent)]/20 text-[8px] font-['Orbitron'] tracking-widest opacity-30">
+            (C) 2024 ZiPPOS_OS. ALL RIGHTS RESERVED. POWERED BY VENKATESH AMMIREDDY.
+        </div>
+    </footer>
+
+    <script>
+        // Intersection Observer for reveal animations
+        const revealElements = document.querySelectorAll('.reveal');
+
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        });
+
+        revealElements.forEach(el => {
+            revealObserver.observe(el);
+        });
+
+        // Image reveal on hero
+        setTimeout(() => {
+            document.querySelectorAll('.img-reveal').forEach(img => {
+                img.classList.add('revealed');
+            });
+        }, 500);
+
+        // Magnetic button effect
+        document.querySelectorAll('.magnetic').forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+            });
+            btn.addEventListener('mouseleave', () => {
+                btn.style.transform = 'translate(0, 0)';
+            });
+        });
+
+        // Parallax effect on scroll
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            document.querySelectorAll('.float-slow').forEach(el => {
+                el.style.transform = `translateY(${scrolled * 0.05}px)`;
+            });
+        });
+
+        // Mobile Menu Functionality
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileCloseBtn = document.getElementById('mobile-close-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileDrawer = document.getElementById('mobile-drawer');
+        const mobileOverlay = document.getElementById('mobile-overlay');
+        const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+
+        function openMobileMenu() {
+            mobileMenu.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => {
+                mobileDrawer.classList.remove('translate-x-full');
+            }, 10);
+        }
+
+        function closeMobileMenu() {
+            mobileDrawer.classList.add('translate-x-full');
+            setTimeout(() => {
+                mobileMenu.classList.add('hidden');
+            }, 300);
+            document.body.style.overflow = '';
+        }
+
+        if (mobileMenuBtn) {
+            mobileMenuBtn.addEventListener('click', openMobileMenu);
+        }
+
+        if (mobileCloseBtn) {
+            mobileCloseBtn.addEventListener('click', closeMobileMenu);
+        }
+
+        if (mobileOverlay) {
+            mobileOverlay.addEventListener('click', closeMobileMenu);
+        }
+
+        mobileNavLinks.forEach(link => {
+            link.addEventListener('click', closeMobileMenu);
+        });
+
+        // Close menu on ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !mobileMenu.classList.contains('hidden')) {
+                closeMobileMenu();
+            }
+        });
+    </script>
+</body></html>
